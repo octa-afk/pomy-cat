@@ -1,41 +1,64 @@
-/* Pomodoro popup — estilo Windows 11 (Fluent).
-   Claro/oscuro según el tema del navegador (prefers-color-scheme). */
+/* Pomodoro popup — pixel art, en la misma grilla que el gato.
+   El gato se dibuja con píxeles de arte de 4px y aquí se muestra a 0.5, así
+   que un píxel de arte = 2px = --u. Contornos de 1u (el mismo grosor que la
+   línea del gato), sombras de 2u, texto en Jersey 10 a 20px (cada píxel de la
+   fuente también mide 2px). Fuente: SIL OFL, ver fonts/OFL.txt. */
+
+@font-face {
+  font-family: "Jersey 10";
+  src: url("fonts/Jersey10.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+}
 
 :root {
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --u: 2px;
+  --font: "Jersey 10", ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
 
-  /* Base (Fluent claro). popup.js puede sobrescribir estas variables con
-     los colores del tema de Zen cuando la opción está activada. */
-  --bg: #f3f3f3;
-  --card: #fbfbfb;
-  --text: #1a1a1a;
-  --accent: #0067c0;
-  --accent-text: #ffffff;
+  /* Base (Lavanda). popup.js puede sobrescribir --bg, --card, --text,
+     --accent y --accent-text con los colores del tema de Zen. */
+  --bg: #efeafa;
+  --card: #efeafa;
+  --text: #2a2140;
+  --accent: #b9a6e8;
+  --accent-text: #2a2140;
   --study: #c42b1c;
   --break: #0f7b0f;
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 
-  /* Derivados de texto/superficie con color-mix: siguen el tema
-     automáticamente en claro, oscuro y cuando Zen aporta colores. */
-  --text-2: color-mix(in srgb, var(--text) 60%, transparent);
-  --border: color-mix(in srgb, var(--text) 10%, transparent);
-  --control-border: color-mix(in srgb, var(--text) 18%, transparent);
-  --control-bg: color-mix(in srgb, var(--text) 4%, var(--card));
-  --control-hover: color-mix(in srgb, var(--text) 9%, var(--card));
+  /* Derivados: siguen al tema sea cual sea el origen de los colores. */
+  --ink: var(--text);
+  --btn: color-mix(in srgb, var(--accent) 40%, var(--card));
+  --btn-hover: color-mix(in srgb, var(--text) 8%, var(--btn));
+  --accent-hover: color-mix(in srgb, var(--text) 8%, var(--accent));
+  --accent-active: color-mix(in srgb, var(--text) 16%, var(--accent));
+  --text-2: color-mix(in srgb, var(--text) 85%, transparent);
+  --ring: 0 calc(var(--u) * -1) 0 0 var(--ink),
+          0 var(--u) 0 0 var(--ink),
+          calc(var(--u) * -1) 0 0 0 var(--ink),
+          var(--u) 0 0 0 var(--ink);
+  --frame: var(--ring),
+           calc(var(--u) * 2) calc(var(--u) * 2) 0 0 color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
+/* Sin tema de Zen: oscuro = Noche. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #202020;
-    --card: #2b2b2b;
-    --text: #ffffff;
-    --accent: #4cc2ff;
-    --accent-text: #000000;
+    --bg: #2a2140;
+    --card: #2a2140;
+    --text: #f1ecff;
+    --accent: #6d5bb5;
+    --accent-text: #f1ecff;
     --study: #ff9964;
     --break: #6ccb5f;
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
 }
+
+/* Presets de color del gato (se activan con data-preset en <html>). */
+:root[data-preset="menta"]   { --bg: #e6f5ee; --card: #e6f5ee; --text: #12352a; --accent: #8fd1b0; --accent-text: #12352a; }
+:root[data-preset="durazno"] { --bg: #fdeee6; --card: #fdeee6; --text: #43241a; --accent: #f2a98a; --accent-text: #43241a; }
+:root[data-preset="cielo"]   { --bg: #e8f1fb; --card: #e8f1fb; --text: #17314d; --accent: #93bff0; --accent-text: #17314d; }
+:root[data-preset="tomate"]  { --bg: #fdecea; --card: #fdecea; --text: #3a120d; --accent: #e8806f; --accent-text: #3a120d; }
+:root[data-preset="noche"]   { --bg: #2a2140; --card: #2a2140; --text: #f1ecff; --accent: #6d5bb5; --accent-text: #f1ecff; }
 
 * {
   margin: 0;
@@ -43,23 +66,92 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
+/* El marco y su sombra se dibujan fuera de la tarjeta: el body deja aire. */
 body {
-  width: 300px;
+  width: 316px;
+  padding: 8px;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: 0;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: none;
   user-select: none;
 }
 
 .card {
-  padding: 16px;
+  width: 300px;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: var(--frame);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* Estado + contador */
+/* ---------- Pestañas (solo CSS) ---------- */
+.tab-radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 2px;
+}
+
+.tab {
+  flex: 1;
+  height: 28px;
+  margin: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  box-shadow: var(--ring);
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--btn-hover);
+}
+
+#tabTimer:checked ~ .tabs label[for="tabTimer"],
+#tabCat:checked ~ .tabs label[for="tabCat"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  transform: translateY(2px);
+}
+
+#tabTimer:focus-visible ~ .tabs label[for="tabTimer"],
+#tabCat:focus-visible ~ .tabs label[for="tabCat"] {
+  outline: 2px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-cat,
+#tabCat:checked ~ .panel-timer {
+  display: none;
+}
+
+#tabCat:checked ~ .panel-cat {
+  display: flex;
+}
+
+/* ---------- Estado + contador ---------- */
 .status {
   display: flex;
   align-items: baseline;
@@ -67,42 +159,37 @@ body {
 }
 
 .phase {
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--accent);
-}
-
-.sessions {
-  font-size: 12px;
+  text-transform: uppercase;
   color: var(--text-2);
 }
 
-/* Gato: todos los sprites comparten la misma escala de píxel (x4) y se
-   alinean por abajo para no «saltar» al cambiar de estado. */
+.sessions {
+  color: var(--text-2);
+}
+
+/* El PNG viene a x4: a 0.5 cada píxel de arte mide 2px, igual que en las
+   páginas. Todos los sprites se alinean por abajo para no «saltar». */
 .cat-box {
-  height: 140px;
+  height: 74px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
 .cat {
+  zoom: 0.5;
   image-rendering: pixelated;
-  max-height: 100%;
 }
 
-/* Tiempo grande */
+/* Tiempo grande: un píxel de la fuente = 6px = 3u. */
 .time {
-  font-size: 42px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-size: 60px;
+  line-height: 1;
   text-align: center;
-  letter-spacing: 0.01em;
-  padding: 2px 0;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Filas */
+/* ---------- Filas ---------- */
 .row {
   display: flex;
   align-items: center;
@@ -111,11 +198,18 @@ body {
 }
 
 .label {
-  font-size: 13px;
   color: var(--text-2);
 }
 
-/* Steppers */
+.section {
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.sub {
+  color: var(--text-2);
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -128,95 +222,222 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.step-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
-  color: var(--text);
-  font-size: 15px;
-  line-height: 1;
+/* ---------- Botones ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
   cursor: pointer;
 }
 
-.step-btn:hover {
-  background: var(--control-hover);
+.step-btn,
+.btn,
+.sw {
+  margin: 2px;
+  background: var(--btn);
+  box-shadow: var(--ring);
 }
 
-.step-btn:active {
-  opacity: 0.7;
+.step-btn:hover,
+.btn:hover {
+  background: var(--btn-hover);
 }
 
-/* Botones */
+.step-btn:active,
+.btn:active {
+  background: var(--accent);
+  transform: translateY(2px);
+}
+
+.step-btn:focus-visible,
+.btn:focus-visible,
+.sw:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.step-btn {
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+}
+
+/* El principal ocupa toda la fila (el texto «Comenzar descanso» es largo). */
 .controls {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
 
 .btn {
-  flex: 1;
-  height: 32px;
-  border-radius: 4px;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.1s ease;
-}
-
-.btn:hover {
-  background: var(--control-hover);
+  height: 28px;
+  padding: 0 6px;
+  white-space: nowrap;
 }
 
 .btn.primary {
-  flex: 1.6;
+  grid-column: 1 / -1;
+  height: 32px;
   background: var(--accent);
-  border-color: transparent;
-  color: var(--accent-text, #ffffff);
-  font-weight: 600;
+  color: var(--accent-text);
 }
 
 .btn.primary:hover {
-  background: color-mix(in srgb, var(--text) 15%, var(--accent));
+  background: var(--accent-hover);
 }
 
-/* Toggle switch estilo Win11 */
+.btn.primary:active {
+  background: var(--accent-active);
+}
+
+/* ---------- Interruptor cuadrado ---------- */
 .switch input {
-  display: none;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .track {
   display: inline-block;
+  position: relative;
   width: 40px;
   height: 20px;
-  border-radius: 10px;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
-  position: relative;
+  margin: 2px;
+  background: var(--btn);
+  box-shadow: var(--ring);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .thumb {
   position: absolute;
-  top: 3px;
+  top: 4px;
   left: 4px;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
-  background: var(--text-2);
-  transition: left 0.15s ease, background 0.15s ease;
+  background: var(--ink);
 }
 
 .switch input:checked + .track {
   background: var(--accent);
-  border-color: var(--accent);
 }
 
 .switch input:checked + .track .thumb {
-  left: 22px;
-  background: var(--accent-text, #ffffff);
+  left: 24px;
+}
+
+.switch input:focus-visible + .track {
+  outline: 2px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+/* ---------- Pie ---------- */
+.foot {
+  text-align: center;
+  color: var(--text-2);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 0 1px;
+  font: inherit;
+  background: var(--btn);
+  box-shadow: var(--ring);
+}
+
+/* ---------- Pestaña Gato: controles futuros (bloque .soon) ---------- */
+.soon {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.soon[hidden] {
+  display: none;
+}
+
+.stage {
+  position: relative;
+  height: 160px;
+  margin: 2px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: var(--ring);
+}
+
+.stage .line {
+  position: absolute;
+  left: 12px;
+  height: 6px;
+  background: #e6e6e6;
+}
+
+.stage-cat {
+  position: absolute;
+  left: 12px;
+  bottom: 0;
+  zoom: 0.5;
+  image-rendering: pixelated;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sw {
+  height: 36px;
+  margin: 3px;
+  padding: 0;
+  position: relative;
+  background: var(--sw-s);
+}
+
+.sw::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  height: 50%;
+  background: var(--sw-a);
+}
+
+.sw.on {
+  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink),
+              -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
+}
+
+.sw.on::before {
+  content: "✓";
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  z-index: 1;
+  color: var(--sw-i);
+}
+
+.sw[data-p="lavanda"] { --sw-i: #2a2140; --sw-s: #efeafa; --sw-a: #b9a6e8; }
+.sw[data-p="menta"]   { --sw-i: #12352a; --sw-s: #e6f5ee; --sw-a: #8fd1b0; }
+.sw[data-p="durazno"] { --sw-i: #43241a; --sw-s: #fdeee6; --sw-a: #f2a98a; }
+.sw[data-p="cielo"]   { --sw-i: #17314d; --sw-s: #e8f1fb; --sw-a: #93bff0; }
+.sw[data-p="tomate"]  { --sw-i: #3a120d; --sw-s: #fdecea; --sw-a: #e8806f; }
+.sw[data-p="noche"]   { --sw-i: #f1ecff; --sw-s: #2a2140; --sw-a: #6d5bb5; }
+
+.seg {
+  display: flex;
+  gap: 6px;
+}
+
+.seg .btn {
+  background: var(--card);
+}
+
+.seg .btn.on {
+  background: var(--accent);
+  color: var(--accent-text);
+  transform: translateY(2px);
 }

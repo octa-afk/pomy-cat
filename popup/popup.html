@@ -6,64 +6,129 @@
 </head>
 <body>
   <div class="card">
-    <div class="status">
-      <span id="phase" class="phase">Estudio</span>
-      <span id="sessions" class="sessions"></span>
+    <!-- Pestañas solo con CSS (radios): no necesitan JS. -->
+    <input class="tab-radio" type="radio" name="tab" id="tabTimer" checked />
+    <input class="tab-radio" type="radio" name="tab" id="tabCat" />
+    <div class="tabs">
+      <label class="tab" for="tabTimer">Temporizador</label>
+      <label class="tab" for="tabCat">Gato</label>
     </div>
 
-    <div class="cat-box"><img id="cat" class="cat" alt="" /></div>
-
-    <div id="time" class="time">25:00</div>
-
-    <div class="row stepper-row">
-      <span class="label">Estudio</span>
-      <div class="stepper">
-        <button id="studyMinus" class="step-btn" title="Menos">−</button>
-        <span id="studyVal" class="step-value">25 min</span>
-        <button id="studyPlus" class="step-btn" title="Más">+</button>
+    <!-- ===== Temporizador ===== -->
+    <section class="panel panel-timer">
+      <div class="status">
+        <span id="phase" class="phase">Estudio</span>
+        <span id="sessions" class="sessions"></span>
       </div>
-    </div>
 
-    <div class="row stepper-row">
-      <span class="label">Descanso</span>
-      <div class="stepper">
-        <button id="breakMinus" class="step-btn" title="Menos">−</button>
-        <span id="breakVal" class="step-value">5 min</span>
-        <button id="breakPlus" class="step-btn" title="Más">+</button>
+      <div class="cat-box"><img id="cat" class="cat" alt="" /></div>
+
+      <div id="time" class="time">25:00</div>
+
+      <div class="row stepper-row">
+        <span class="label">Estudio</span>
+        <div class="stepper">
+          <button id="studyMinus" class="step-btn" title="Menos">−</button>
+          <span id="studyVal" class="step-value">25 min</span>
+          <button id="studyPlus" class="step-btn" title="Más">+</button>
+        </div>
       </div>
-    </div>
 
-    <div class="controls">
-      <button id="startPause" class="btn primary">
-        <span id="startPauseIcon">▶</span>&nbsp;<span id="startPauseText">Iniciar</span>
-      </button>
-      <button id="skip" class="btn">Saltar</button>
-      <button id="reset" class="btn">Reiniciar</button>
-    </div>
+      <div class="row stepper-row">
+        <span class="label">Descanso</span>
+        <div class="stepper">
+          <button id="breakMinus" class="step-btn" title="Menos">−</button>
+          <span id="breakVal" class="step-value">5 min</span>
+          <button id="breakPlus" class="step-btn" title="Más">+</button>
+        </div>
+      </div>
 
-    <div class="row toggle-row">
-      <span class="label">Usar colores del tema de Zen</span>
-      <label class="switch">
-        <input type="checkbox" id="themeColors" />
-        <span class="track"><span class="thumb"></span></span>
-      </label>
-    </div>
+      <div class="controls">
+        <button id="startPause" class="btn primary">
+          <span id="startPauseIcon">▶</span>&nbsp;<span id="startPauseText">Iniciar</span>
+        </button>
+        <button id="skip" class="btn">Saltar</button>
+        <button id="reset" class="btn">Reiniciar</button>
+      </div>
 
-    <div class="row toggle-row">
-      <span class="label">Gato paseando por la página</span>
-      <label class="switch">
-        <input type="checkbox" id="pageCat" />
-        <span class="track"><span class="thumb"></span></span>
-      </label>
-    </div>
+      <div class="row toggle-row">
+        <span class="label">Sonido al terminar</span>
+        <label class="switch">
+          <input type="checkbox" id="sound" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
 
-    <div class="row toggle-row">
-      <span class="label">Sonido al terminar (reloj y maullido)</span>
-      <label class="switch">
-        <input type="checkbox" id="sound" />
-        <span class="track"><span class="thumb"></span></span>
-      </label>
-    </div>
+      <div class="foot"><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> inicia o pausa</div>
+    </section>
+
+    <!-- ===== Gato ===== -->
+    <section class="panel panel-cat">
+      <div class="row toggle-row">
+        <span class="label">Gato paseando por la página</span>
+        <label class="switch">
+          <input type="checkbox" id="pageCat" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="row toggle-row">
+        <span class="label">Usar colores del tema de Zen</span>
+        <label class="switch">
+          <input type="checkbox" id="themeColors" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+
+      <!-- Todavía sin lógica en popup.js, content.js y background.js: se
+           muestra al quitar «hidden» cuando esas funciones existan. Los
+           estilos ya están en popup.css. -->
+      <div class="soon" hidden>
+        <div class="stage" id="stage">
+          <span class="line" style="top:14px;width:150px"></span>
+          <span class="line" style="top:28px;width:200px"></span>
+          <span class="line" style="top:42px;width:110px"></span>
+          <img class="stage-cat" id="stageCat" alt="" />
+        </div>
+
+        <div class="row toggle-row">
+          <span class="label">Ocultar en este sitio</span>
+          <label class="switch">
+            <input type="checkbox" id="hideHere" />
+            <span class="track"><span class="thumb"></span></span>
+          </label>
+        </div>
+
+        <div>
+          <div class="row"><span class="section">Color del gato</span><span class="sub" id="presetName">Lavanda</span></div>
+          <div class="swatches" id="presets">
+            <button class="sw on" data-p="lavanda" title="Lavanda" aria-label="Lavanda"></button>
+            <button class="sw" data-p="menta" title="Menta" aria-label="Menta"></button>
+            <button class="sw" data-p="durazno" title="Durazno" aria-label="Durazno"></button>
+            <button class="sw" data-p="cielo" title="Cielo" aria-label="Cielo"></button>
+            <button class="sw" data-p="tomate" title="Tomate" aria-label="Tomate"></button>
+            <button class="sw" data-p="noche" title="Noche" aria-label="Noche"></button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="label">Tamaño</span>
+          <div class="seg" id="catSize">
+            <button class="btn" data-v="0.25">Chico</button>
+            <button class="btn on" data-v="0.5">Normal</button>
+            <button class="btn" data-v="0.75">Grande</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="label">Esquina</span>
+          <div class="seg" id="catCorner">
+            <button class="btn on" data-v="left">Izquierda</button>
+            <button class="btn" data-v="right">Derecha</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="popup.js"></script>
