@@ -19,16 +19,16 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
-  width: 1920px;
-  height: 1080px;
+  width: var(--w);
+  height: var(--h);
   overflow: hidden;
   background: #000;
 }
 
 #stage {
   position: relative;
-  width: 1920px;
-  height: 1080px;
+  width: var(--w);
+  height: var(--h);
   overflow: hidden;
 }
 
@@ -59,10 +59,10 @@ html, body {
 /* ---------- Popup del temporizador (popup.css a x2) ---------- */
 .card {
   position: absolute;
-  left: 50%;
-  top: 64px;
+  left: var(--card-left);
+  top: var(--card-top);
+  zoom: var(--card-zoom);
   width: 600px;
-  margin-left: -300px;
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -176,16 +176,35 @@ const THEMES = [
 // Cuadros recortados de la hoja de Octa (sprites/pomy_botones_hoja.png) con
 // tools/extract_sprites.py. ax = x de la patita/botón dentro del recorte;
 // el borde de abajo de cada recorte es la línea de los pies.
+// Caminar usa la hoja aparte (sprites/pomy_camina_hoja.png, recortada con
+// tools/extract_walk.py): camina_1..6.
 const SPR = {
   1: { ax: 137 }, 2: { ax: 132 }, 3: { ax: 115 },
   4: { ax: 99 },  5: { ax: 128 }, 6: { ax: 126 },
+  w1: { ax: 110 }, w2: { ax: 126 }, w3: { ax: 141 },
+  w4: { ax: 109 }, w5: { ax: 122 }, w6: { ax: 139 },
 };
+const SRC = (k) => (String(k)[0] === "w" ? `sprites/camina_${String(k).slice(1)}.png` : `sprites/pomy_${k}.png`);
+
+// Formato: horizontal 1920x1080 (por defecto) o vertical 1080x1920 (?vertical).
+const VERTICAL = location.search.includes("vertical");
+const L = VERTICAL
+  ? { w: 1080, h: 1920, floor: 1580, pitch: 166, cardZoom: 1.5, cardTop: 250 }
+  : { w: 1920, h: 1080, floor: 960, pitch: 240, cardZoom: 1, cardTop: 64 };
+const root = document.documentElement.style;
+root.setProperty("--w", L.w + "px");
+root.setProperty("--h", L.h + "px");
+root.setProperty("--card-zoom", L.cardZoom);
+// Con zoom, left/top también se escalan: se dividen para ubicar en píxeles reales.
+root.setProperty("--card-left", ((L.w / L.cardZoom - 600) / 2) + "px");
+root.setProperty("--card-top", (L.cardTop / L.cardZoom) + "px");
+
 const CAT_SCALE = 1.25;
-const FLOOR = 960;            // línea de los pies del gato
+const FLOOR = L.floor;        // línea de los pies del gato
 const BTN_TOP = FLOOR - 4;    // los pies apoyan apenas sobre el borde de los botones
 const SINK = 14;              // cuánto se hunde un botón al pisarlo
-const BTN_PITCH = 240;
-const btnX = (i) => 960 + (i - 2.5) * BTN_PITCH; // centro de cada botón
+const BTN_PITCH = L.pitch;
+const btnX = (i) => L.w / 2 + (i - 2.5) * BTN_PITCH; // centro de cada botón
 
 // ---------- Guion ----------
 const ENTER_START = 2.8;                 // entra caminando desde la izquierda
@@ -193,7 +212,7 @@ const PRESS = THEMES.map((_, i) => 4.9 + 3.0 * i); // instante de cada pisada
 const EXIT_START = 21.6;                 // se va caminando por la derecha
 const TIMER_START = 24.4;                // el temporizador arranca solo
 const WALK_FPS = 10;
-const WALK_CYCLE = [1, 2, 3, 2];
+const WALK_CYCLE = ["w1", "w2", "w3", "w4", "w5", "w6"];
 
 // ---------- Armado ----------
 const layers = [document.getElementById("layerA"), document.getElementById("layerB")];
@@ -215,7 +234,7 @@ const imgs = {};
 const ready = Promise.all(Object.keys(SPR).map((k) => new Promise((res) => {
   const im = new Image();
   im.onload = () => { imgs[k] = im; res(); };
-  im.src = `sprites/pomy_${k}.png`;
+  im.src = SRC(k);
 }))).then(() => document.fonts.load('40px "Jersey 10"')).then(() => document.fonts.ready);
 
 // ---------- Utilidades ----------
@@ -250,7 +269,7 @@ function catState(t) {
     const next = i + 1 < PRESS.length ? PRESS[i + 1] - 0.55 : null;
     if (next === null) {
       if (t < EXIT_START) return { frame: 6, x };      // mira el resultado
-      return walk(EXIT_START, EXIT_START + 1.6, x, 2200);
+      return walk(EXIT_START, EXIT_START + 1.6, x, L.w + 300);
     }
     if (t < lookEnd) return { frame: 6, x };
     if (t < next) return walk(lookEnd, next, x, btnX(i + 1));
@@ -294,7 +313,7 @@ function render(t) {
   B.dataset.preset = THEMES[cur].id;
   if (idx >= 1) {
     const dt = t - PRESS[idx];
-    const R = 2300;
+    const R = 2400;
     const r = dt >= 0.5 ? R : Math.floor((ease(dt / 0.5) * R) / 40) * 40;
     B.style.clipPath = r >= R ? "none" : `circle(${r}px at ${btnX(idx)}px ${BTN_TOP + 26}px)`;
   } else {

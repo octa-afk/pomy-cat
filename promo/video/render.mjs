@@ -1,5 +1,5 @@
-// Renderiza promo/video/index.html a un mp4 de 1920x1080, 30 fps.
-// Uso: node promo/video/render.mjs [salida.mp4] [--stills t1,t2,...]
+// Renderiza promo/video/index.html a mp4, 30 fps: 1920x1080 o, con --vertical, 1080x1920.
+// Uso: node promo/video/render.mjs [salida.mp4] [--vertical] [--stills t1,t2,...]
 // Necesita playwright (con Chromium) y ffmpeg en el PATH.
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -12,11 +12,15 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const args = process.argv.slice(2);
 const stillsIdx = args.indexOf("--stills");
 const stills = stillsIdx >= 0 ? args.splice(stillsIdx, 2)[1].split(",").map(Number) : null;
-const out = path.resolve(args[0] || path.join(here, "pomy-temas.mp4"));
+const vIdx = args.indexOf("--vertical");
+const vertical = vIdx >= 0;
+if (vertical) args.splice(vIdx, 1);
+const out = path.resolve(args[0] || path.join(here, vertical ? "pomy-temas-vertical.mp4" : "pomy-temas.mp4"));
+const size = vertical ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-await page.goto(pathToFileURL(path.join(here, "index.html")).href + "?capture");
+const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+await page.goto(pathToFileURL(path.join(here, "index.html")).href + (vertical ? "?capture&vertical" : "?capture"));
 await page.evaluate(() => window.POMY.ready);
 const { FPS, DURATION } = await page.evaluate(() => ({ FPS: window.POMY.FPS, DURATION: window.POMY.DURATION }));
 
