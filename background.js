@@ -259,7 +259,8 @@ function iconImageData(kind, color) {
 }
 
 // Sprites del gato para el ícono de la barra (mismos PNG que usa el popup).
-const CAT_FILES = ["estudiando_1", "esperando_1", "jugando_1", "jugando_2", "jugando_3", "jugando_4"];
+const CAT_FILES = ["estudiando_1", "esperando_1", "descansando_1", "descansando_2", "descansando_3",
+  "descansando_4", "descansando_5", "descansando_6"];
 const catImgs = {};
 CAT_FILES.forEach((n) => {
   const img = new Image();
@@ -271,7 +272,7 @@ CAT_FILES.forEach((n) => {
 function catSprite() {
   if (waiting) return "esperando_1";
   if (phase === "study") return "estudiando_1";
-  return "jugando_" + (running ? (Math.floor(Date.now() / 260) % 4) + 1 : 1);
+  return "descansando_" + (running ? (Math.floor(Date.now() / 260) % 6) + 1 : 1);
 }
 
 // Dibuja el sprite centrado y ajustado al lado mayor en un canvas de 64 px.

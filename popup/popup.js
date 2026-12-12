@@ -40,35 +40,23 @@ function render() {
 
 // ---------------------------------------------------------------- gato
 
-// Estados: esperando (fin de estudio), estudiando y descansando. Al descansar
-// juega con el ovillo (4 cuadros: el ovillo rueda, el hilo ondula, mueve la
-// cola) y parpadea cada ~5 s.
+// Estados: estudiando, descansando (juega con el ovillo) y esperando (fin de
+// fase). Cada uno usa los 6 cuadros de su hoja en assets/gato_*.png.
 const CAT_DIR = "cat/gato_";
-
-function restSprite(now) {
-  if (now % 5000 < 160) return "jugando_blink";
-  return "jugando_" + ((Math.floor(now / 260) % 4) + 1);
-}
-
-// Animación mínima al estudiar/esperar: la cola se mueve cada ~0,8 s y
-// parpadea un instante cada ~4 s.
-function idleSprite(base, now) {
-  if (now % 4200 < 160) return base + "_blink";
-  return base + "_" + ((Math.floor(now / 800) % 2) + 1);
-}
-
-// Estudiando: 3 cuadros de assets/gato_estudiando_nuevo.jpg (cola y cabeza
-// se mueven mientras lee). Ida y vuelta para que el movimiento sea suave.
-const STUDY_SEQ = [1, 3, 2, 3];
-function studySprite(now) {
-  return "estudiando_" + STUDY_SEQ[Math.floor(now / 700) % STUDY_SEQ.length];
+const ANIM = {
+  estudiando:  { ms: 450, seq: [1, 2, 1, 2, 3, 4, 5, 6, 5, 6] },
+  descansando: { ms: 260, seq: [1, 2, 3, 4, 5, 6] },
+  esperando:   { ms: 400, seq: [1, 1, 4, 1, 2, 1, 6, 6, 3, 3, 1, 5] }
+};
+function animSprite(base, now) {
+  const a = ANIM[base];
+  return base + "_" + a.seq[Math.floor(now / a.ms) % a.seq.length];
 }
 
 function renderCat() {
   let name;
-  if (state.waiting) name = idleSprite("esperando", Date.now());
-  else if (state.phase === "study") name = studySprite(Date.now());
-  else name = restSprite(Date.now());
+  if (state.waiting) name = animSprite("esperando", Date.now());
+  else name = animSprite(state.phase === "study" ? "estudiando" : "descansando", Date.now());
   const src = CAT_DIR + name + ".png";
   const img = $("cat");
   if (img.getAttribute("src") !== src) img.setAttribute("src", src);
