@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Pomy Cat — video de temas</title>
+<!--
+  Animación de 30 s para el video promocional. Es determinista: render(t)
+  dibuja el instante t (en segundos), así render.mjs puede capturar cuadro
+  por cuadro. Abrila en el navegador para verla en vivo (se reproduce sola).
+  Los colores de los temas son los presets de popup.css (lavanda, menta,
+  durazno, cielo, tomate, noche).
+-->
+<style>
+@font-face {
+  font-family: "Jersey 10";
+  src: url("fonts/Jersey10.woff2") format("woff2");
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #000;
+}
+
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+/* ---------- Temas (mismos valores que popup.css) ---------- */
+.layer {
+  position: absolute;
+  inset: 0;
+  --u: 4px;
+  --ink: var(--text);
+  --btn: color-mix(in srgb, var(--accent) 40%, var(--card));
+  --text-2: color-mix(in srgb, var(--text) 85%, transparent);
+  --ring: 0 calc(var(--u) * -1) 0 0 var(--ink),
+          0 var(--u) 0 0 var(--ink),
+          calc(var(--u) * -1) 0 0 0 var(--ink),
+          var(--u) 0 0 0 var(--ink);
+  --frame: var(--ring),
+           calc(var(--u) * 2) calc(var(--u) * 2) 0 0 color-mix(in srgb, var(--ink) 28%, transparent);
+  background: var(--bg);
+  color: var(--text);
+}
+[data-preset="lavanda"] { --bg: #efeafa; --card: #efeafa; --text: #2a2140; --accent: #b9a6e8; --accent-text: #2a2140; }
+[data-preset="menta"]   { --bg: #e6f5ee; --card: #e6f5ee; --text: #12352a; --accent: #8fd1b0; --accent-text: #12352a; }
+[data-preset="durazno"] { --bg: #fdeee6; --card: #fdeee6; --text: #43241a; --accent: #f2a98a; --accent-text: #43241a; }
+[data-preset="cielo"]   { --bg: #e8f1fb; --card: #e8f1fb; --text: #17314d; --accent: #93bff0; --accent-text: #17314d; }
+[data-preset="tomate"]  { --bg: #fdecea; --card: #fdecea; --text: #3a120d; --accent: #e8806f; --accent-text: #3a120d; }
+[data-preset="noche"]   { --bg: #2a2140; --card: #2a2140; --text: #f1ecff; --accent: #6d5bb5; --accent-text: #f1ecff; }
+
+/* ---------- Popup del temporizador (popup.css a x2) ---------- */
+.card {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  width: 600px;
+  margin-left: -300px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  font-family: "Jersey 10", monospace;
+  font-size: 40px;
+  line-height: 1.05;
+  -webkit-font-smoothing: none;
+}
+.card .frame {
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+  box-shadow: var(--frame);
+}
+.pop { position: relative; transform-origin: 50% 50%; }
+.tabs { display: flex; gap: 12px; margin: 0 4px; }
+.tab {
+  flex: 1;
+  height: 56px;
+  margin: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  box-shadow: var(--ring);
+}
+.tab.on { background: var(--accent); color: var(--accent-text); transform: translateY(4px); }
+.status { display: flex; justify-content: space-between; color: var(--text-2); }
+.phase { text-transform: uppercase; }
+.time { font-size: 120px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn {
+  height: 56px;
+  margin: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--btn);
+  box-shadow: var(--ring);
+}
+.btn.primary { grid-column: 1 / -1; height: 64px; background: var(--accent); color: var(--accent-text); }
+.btn.primary.down { transform: translateY(4px); background: color-mix(in srgb, var(--text) 16%, var(--accent)); }
+.row { display: flex; align-items: center; justify-content: space-between; color: var(--text-2); }
+.track {
+  position: relative;
+  width: 80px;
+  height: 40px;
+  margin: 4px;
+  background: var(--accent);
+  box-shadow: var(--ring);
+}
+.thumb { position: absolute; top: 8px; left: 48px; width: 24px; height: 24px; background: var(--ink); }
+
+/* ---------- Botones de tema y gato (por encima de las capas) ---------- */
+.tbtn {
+  position: absolute;
+  width: 112px;
+  height: 52px;
+}
+.tbtn i {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 52px;
+  background: var(--c);
+}
+#cat {
+  position: absolute;
+  image-rendering: pixelated;
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="layerA"></div>
+  <div class="layer" id="layerB"></div>
+  <div id="buttons"></div>
+  <img id="cat" alt="" />
+</div>
+
+<template id="cardTpl">
+  <div class="card">
+    <div class="frame pop" data-k="0"></div>
+    <div class="tabs pop" data-k="1">
+      <div class="tab on">Temporizador</div>
+      <div class="tab">Gato</div>
+    </div>
+    <div class="status pop" data-k="2"><span class="phase">Estudio</span><span class="sessions">Sesión 1</span></div>
+    <div class="time pop" data-k="3">25:00</div>
+    <div class="controls pop" data-k="4">
+      <div class="btn primary"><span class="pp">▶ Iniciar</span></div>
+      <div class="btn">Saltar</div>
+      <div class="btn">Reiniciar</div>
+    </div>
+    <div class="row pop" data-k="5"><span>Sonido al terminar</span><span class="track"><span class="thumb"></span></span></div>
+  </div>
+</template>
+
+<script>
+const FPS = 30;
+const DURATION = 30;
+const THEMES = [
+  { id: "lavanda", accent: "#b9a6e8" },
+  { id: "menta",   accent: "#8fd1b0" },
+  { id: "durazno", accent: "#f2a98a" },
+  { id: "cielo",   accent: "#93bff0" },
+  { id: "tomate",  accent: "#e8806f" },
+  { id: "noche",   accent: "#6d5bb5" },
+];
+
+// Cuadros recortados de la hoja de Octa (sprites/pomy_botones_hoja.png) con
+// tools/extract_sprites.py. ax = x de la patita/botón dentro del recorte;
+// el borde de abajo de cada recorte es la línea de los pies.
+const SPR = {
+  1: { ax: 137 }, 2: { ax: 132 }, 3: { ax: 115 },
+  4: { ax: 99 },  5: { ax: 128 }, 6: { ax: 126 },
+};
+const CAT_SCALE = 1.25;
+const FLOOR = 960;            // línea de los pies del gato
+const BTN_TOP = FLOOR - 4;    // los pies apoyan apenas sobre el borde de los botones
+const SINK = 14;              // cuánto se hunde un botón al pisarlo
+const BTN_PITCH = 240;
+const btnX = (i) => 960 + (i - 2.5) * BTN_PITCH; // centro de cada botón
+
+// ---------- Guion ----------
+const ENTER_START = 2.8;                 // entra caminando desde la izquierda
+const PRESS = THEMES.map((_, i) => 4.9 + 3.0 * i); // instante de cada pisada
+const EXIT_START = 21.6;                 // se va caminando por la derecha
+const TIMER_START = 24.4;                // el temporizador arranca solo
+const WALK_FPS = 10;
+const WALK_CYCLE = [1, 2, 3, 2];
+
+// ---------- Armado ----------
+const layers = [document.getElementById("layerA"), document.getElementById("layerB")];
+const tpl = document.getElementById("cardTpl");
+layers.forEach((l) => l.appendChild(tpl.content.cloneNode(true)));
+const buttonsEl = document.getElementById("buttons");
+const btnEls = THEMES.map((th, i) => {
+  const b = document.createElement("div");
+  b.className = "tbtn";
+  b.style.left = (btnX(i) - 56) + "px";
+  b.style.top = BTN_TOP + "px";
+  b.style.setProperty("--c", th.accent);
+  b.appendChild(document.createElement("i"));
+  buttonsEl.appendChild(b);
+  return b;
+});
+const catEl = document.getElementById("cat");
+const imgs = {};
+const ready = Promise.all(Object.keys(SPR).map((k) => new Promise((res) => {
+  const im = new Image();
+  im.onload = () => { imgs[k] = im; res(); };
+  im.src = `sprites/pomy_${k}.png`;
+}))).then(() => document.fonts.load('40px "Jersey 10"')).then(() => document.fonts.ready);
+
+// ---------- Utilidades ----------
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => k * k * (3 - 2 * k);
+// Escala de "pop" en pasos (estilo pixel): 0 → 1.12 → 1.
+function popScale(dt) {
+  if (dt < 0) return 0;
+  const steps = [0.35, 0.7, 1.12, 1.06, 1];
+  const i = Math.floor(dt / (1 / 15));
+  return steps[Math.min(i, steps.length - 1)];
+}
+
+// Estado del gato en t: { frame, x (anclaje), bob }
+function catState(t) {
+  const walk = (t0, t1, x0, x1) => {
+    const k = clamp((t - t0) / (t1 - t0), 0, 1);
+    const f = WALK_CYCLE[Math.floor((t - t0) * WALK_FPS) % WALK_CYCLE.length];
+    return { frame: f, x: lerp(x0, x1, k) };
+  };
+  if (t < ENTER_START) return null;
+  const arrive0 = PRESS[0] - 0.55;
+  if (t < arrive0) return walk(ENTER_START, arrive0, -260, btnX(0));
+  for (let i = 0; i < PRESS.length; i++) {
+    const p = PRESS[i];
+    const x = btnX(i);
+    if (t < p - 0.3) return { frame: 1, x };          // se para frente al botón
+    if (t < p) return { frame: 4, x };                 // levanta la patita
+    if (t < p + 0.45) return { frame: 5, x, dy: SINK };  // pisa el botón y baja con él
+    const lookEnd = p + 1.6;
+    const next = i + 1 < PRESS.length ? PRESS[i + 1] - 0.55 : null;
+    if (next === null) {
+      if (t < EXIT_START) return { frame: 6, x };      // mira el resultado
+      return walk(EXIT_START, EXIT_START + 1.6, x, 2200);
+    }
+    if (t < lookEnd) return { frame: 6, x };
+    if (t < next) return walk(lookEnd, next, x, btnX(i + 1));
+  }
+  return null;
+}
+
+// Índice del último tema pisado en t (-1 = ninguno).
+function themeAt(t) {
+  let idx = -1;
+  PRESS.forEach((p, i) => { if (t >= p) idx = i; });
+  return idx;
+}
+
+function applyCard(layer, t) {
+  const appear = PRESS[0];
+  layer.querySelectorAll(".pop").forEach((el) => {
+    const k = +el.dataset.k;
+    const s = popScale(t - appear - 0.05 - k * 0.12);
+    el.style.transform = `scale(${s})`;
+    el.style.visibility = s === 0 ? "hidden" : "visible";
+  });
+  const running = t >= TIMER_START;
+  const elapsed = running ? Math.floor(t - TIMER_START) : 0;
+  const left = 25 * 60 - elapsed;
+  layer.querySelector(".time").textContent =
+    String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+  const prim = layer.querySelector(".btn.primary");
+  prim.classList.toggle("down", t >= TIMER_START - 0.1 && t < TIMER_START + 0.15);
+  layer.querySelector(".pp").textContent = running ? "❚❚ Pausar" : "▶ Iniciar";
+}
+
+function render(t) {
+  // Fondo: capa A = tema anterior, capa B = tema nuevo revelado en círculo
+  // desde el botón pisado, en pasos de 40px para que se vea pixelado.
+  const idx = themeAt(t);
+  const cur = idx < 0 ? 0 : idx;
+  const prev = idx <= 0 ? 0 : idx - 1;
+  const [A, B] = layers;
+  A.dataset.preset = THEMES[prev].id;
+  B.dataset.preset = THEMES[cur].id;
+  if (idx >= 1) {
+    const dt = t - PRESS[idx];
+    const R = 2300;
+    const r = dt >= 0.5 ? R : Math.floor((ease(dt / 0.5) * R) / 40) * 40;
+    B.style.clipPath = r >= R ? "none" : `circle(${r}px at ${btnX(idx)}px ${BTN_TOP + 26}px)`;
+  } else {
+    B.style.clipPath = "none";
+  }
+  applyCard(A, t);
+  applyCard(B, t);
+
+  // Botones: se hunden al pisarlos.
+  btnEls.forEach((b, i) => {
+    const dt = t - PRESS[i];
+    const down = dt >= 0 && dt < 0.45;
+    const h = down ? 52 - SINK : 52;
+    const inner = b.firstChild;
+    inner.style.height = h + "px";
+  });
+
+  // Gato
+  const st = catState(t);
+  if (!st) {
+    catEl.style.visibility = "hidden";
+  } else {
+    const im = imgs[st.frame];
+    if (catEl.getAttribute("src") !== im.src) catEl.src = im.src;
+    const w = im.naturalWidth * CAT_SCALE;
+    const h = im.naturalHeight * CAT_SCALE;
+    catEl.style.width = w + "px";
+    catEl.style.height = h + "px";
+    catEl.style.left = Math.round(st.x - SPR[st.frame].ax * CAT_SCALE) + "px";
+    catEl.style.top = Math.round(FLOOR - h + (st.dy || 0)) + "px";
+    catEl.style.visibility = "visible";
+  }
+}
+
+window.POMY = { FPS, DURATION, ready, render };
+
+// Vista previa en vivo si no la controla render.mjs.
+if (!location.search.includes("capture")) {
+  ready.then(() => {
+    const t0 = performance.now();
+    const tick = () => {
+      render(((performance.now() - t0) / 1000) % DURATION);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
+</script>
+</body>
+</html>
