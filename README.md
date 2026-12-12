@@ -3,7 +3,7 @@
 <p align="center">
   <img src="popup/cat/gato_estudiando_1.png" alt="Gato estudiando" height="90">
   <img src="popup/cat/gato_esperando_1.png" alt="Gato esperando" height="90">
-  <img src="popup/cat/gato_jugando_1.png" alt="Gato jugando" height="90">
+  <img src="popup/cat/gato_descansando_1.png" alt="Gato descansando" height="90">
 </p>
 
 Un temporizador Pomodoro para **Zen** y **Firefox**, con un gatito pixel-art
